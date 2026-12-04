@@ -24,6 +24,11 @@ def render_pages(stage, tool, pages):
             page = page.replace("<!-- example-intro -->", '<p class="example-intro">' + escape(description) + '</p>', 1)
             attrs = "".join(' data-' + key + '="' + escape(value) + '"' for key, value in defaults.items())
             page = page.replace("<body", "<body" + attrs, 1)
+        if path == "compare-resolvers":
+            page = page.replace('type="submit">Look up', 'type="submit">Compare both')
+            page = page.replace('id="resolver"', 'id="resolver" disabled')
+            page = page.replace('id="compare-guide" hidden', 'id="compare-guide"')
+            page = page.replace('id="compare-samples" hidden', 'id="compare-samples"')
         if defaults:
             page = page.replace('value="coolcode.ca" required', 'value="' + escape(defaults["host"]) + '" required')
             for key in ("mode", "resolver"):
@@ -45,6 +50,6 @@ PAGES = [('',
   {'mode': 'mail', 'host': 'gmail.com', 'selector': '20230601'}),
  ('compare-resolvers',
   'Compare Google & Cloudflare DNS Answers',
-  'Compare both resolvers for coolcode.ca and www.coolcode.ca. Differences can follow from '
-  'caching, wildcard records, regional answers or resolver policies.',
+  'Enter one domain or IP address. Select Compare both to ask Google Public DNS and Cloudflare '
+  'the same question and see their answers side by side.',
   {'mode': 'web', 'host': 'coolcode.ca', 'resolver': 'both'})]

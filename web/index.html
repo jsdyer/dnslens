@@ -6,8 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Inspect public DNS, mail policies, DNSSEC signals and RDAP registration from your browser.">
   <title>DNS record lookup and resolver comparison | DNS Lens</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs?v=workbench"></script>
+  <link rel="stylesheet" href="./style.css?v=pairs">
+  <script type="module" src="./app.mjs?v=pairs"></script>
 <script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
 </head>
 <body>
@@ -25,6 +25,11 @@
         <div>
           <p class="context">DNS Lens</p>
           <h1>DNS &amp; email record checker</h1><!-- example-intro -->
+          <div id="compare-guide" hidden>
+            <div class="providers"><strong>Google Public DNS<small>8.8.8.8</small></strong><strong>Cloudflare<small>1.1.1.1</small></strong></div>
+            <p>These are the two supported resolvers. Both are already selected. Try a single record for a quick check, or choose Website and www to compare both names. The starting example checks coolcode.ca.</p>
+            <p><a href="./">Use one resolver instead</a></p>
+          </div>
           <p class="intro">Check where a website points, how a domain receives mail and what changed since your last DNS report.</p>
         </div>
         <div class="terminal">
@@ -46,7 +51,16 @@
             <input id="dkim-selectors" class="selectors" type="text" maxlength="768" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="selector1, selector2" aria-describedby="selectors-tip">
             <p class="selector-tip" id="selectors-tip">From a DKIM-Signature header, use d= for the domain and s= for the selector. Up to three selectors.</p></div>
           </form><nav class="preset-links" aria-label="Common uses"><a href="./email-dns-check/">Check email DNS</a> · <a href="./compare-resolvers/">Compare two DNS resolvers</a></nav>
-          <div class="samples" aria-label="Example searches">
+          <div id="compare-samples" hidden>
+            <p>Run an example through both resolvers</p>
+            <div class="samples">
+              <button type="button" data-example="coolcode.ca" data-mode="web">coolcode.ca + www</button>
+              <button type="button" data-example="canada.ca" data-record="A">Canada.ca IPv4</button>
+              <button type="button" data-example="gmail.com" data-record="MX">Gmail mail servers</button>
+              <button type="button" data-example="1.1.1.1" data-record="PTR">Reverse 1.1.1.1</button>
+            </div>
+          </div>
+          <div class="samples standard-samples" aria-label="Example searches">
             <button type="button" data-example="coolcode.ca">coolcode.ca</button>
             <button type="button" data-example="canada.ca">canada.ca</button>
             <button type="button" data-example="gmail.com" data-selectors="20230601">Mail example</button>
@@ -59,26 +73,28 @@
     </section>
 
     <div class="wrap workbench">
-      <p id="state" class="state" role="status">Enter a public domain or IP address, or try an example.</p>
+      <p id="state" tabindex="-1" class="state" role="status">Enter a public domain or IP address, or try an example.</p>
       <div id="result" hidden>
         <div class="report-head">
           <div><h2 id="report-title"></h2><p id="provenance" class="muted"></p></div>
-          <div class="tools"><button id="copy" type="button">Copy report</button><button id="export" type="button">Download JSON</button></div>
+          <div class="tools"><a id="share" hidden>Link to repeat this comparison</a><button id="copy" type="button">Copy report</button><button id="export" type="button">Download JSON</button></div>
         </div>
+        <section class="panel divergence" id="divergence" aria-labelledby="divergence-heading" hidden>
+          <div class="panel-head">
+            <h2 id="divergence-heading">Resolver comparison</h2>
+            <p id="verdict"></p>
+            <p id="divergence-summary" class="muted"></p>
+            <p>Each row compares one name and record type. Open a row to see both replies. A match can mean both returned no record. We compare the requested records, aliases, DNS response code and authentication flag (AD). Record order and remaining cache time (TTL) can differ.</p>
+            <label class="difference-filter"><input id="differences-only" type="checkbox"> Show differences and unavailable replies only</label>
+          </div>
+          <div id="comparison-pairs"></div>
+          <p class="muted divergence-note">Cache age, resolver policy, geography and formatting can affect the answers. A difference alone cannot tell you which reply is correct. The individual record and mail panels below use Google’s reply. Download the JSON to keep both sets of results.</p>
+        </section>
         <details id="snapshot" class="panel snapshot"><summary>Compare with a saved DNS report</summary>
           <div class="dns-body"><p>Open an earlier DNS Lens JSON for the same name and resolver. See added and removed answers, changes in DNS response codes and changes in the DNSSEC AD flag. The file stays in this tab.</p>
           <label>Earlier JSON report <input type="file" id="baseline" accept=".json,application/json"></label>
           <p role="status" id="diff-state"></p><div id="diff-rows"></div></div></details>
         <div id="summary" class="ledger" aria-label="Lookup summary"></div>
-        <section class="panel divergence" id="divergence" aria-labelledby="divergence-heading" hidden>
-          <div class="panel-head">
-            <h2 id="divergence-heading">Resolver comparison</h2>
-            <p id="divergence-summary" class="muted"></p>
-            <label class="difference-filter"><input id="differences-only" type="checkbox"> Show differences and unavailable replies only</label>
-          </div>
-          <div id="comparison-pairs"></div>
-          <p class="muted divergence-note">TTLs are shown separately. Cache age, resolver policy, geography, and record formatting can influence results. The DNS and mail panels below use the Google view in comparison mode.</p>
-        </section>
         <div class="results-grid">
           <section class="panel" aria-labelledby="dns-heading">
             <div class="panel-head"><h2 id="dns-heading">DNS records</h2></div>

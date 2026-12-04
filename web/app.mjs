@@ -1,8 +1,8 @@
 import { readMigrated } from './storage.mjs';
 import {
-  answersFor, compareRecordSets, lookupTargets, snapshotChanges, dkimSelectors, emailFindings, exportText, normalizeInput, parseDns, 
+  answersFor, comparedAnswers, uniqueAnswers, compareRecordSets, lookupTargets, snapshotChanges, dkimSelectors, emailFindings, exportText, normalizeInput, parseDns,
   registrationCandidates, registryFor, resolvers, rrTypes, statusNames,
-} from './model.mjs?v=workbench';
+} from './model.mjs?v=pairs';
 
 const get = id => document.getElementById(id);
 let active;
@@ -143,10 +143,17 @@ function renderComparison(data) {
   });
   const summary = new Map();
   for (const { outcome } of pairs) summary.set(outcome, (summary.get(outcome) ?? 0) + 1);
+  const different = (summary.get('different') || 0) + (summary.get('dnssec') || 0);
+  const missing = summary.get('unavailable') || 0;
+  get('verdict').textContent = different
+    ? 'The resolvers differed on ' + different + ' of ' + pairs.length + ' queries.'
+    : missing === pairs.length ? 'No query returned two usable replies. Open a row to see what failed.'
+    : missing ? 'The usable replies agree. Some queries could not be compared.'
+    : 'Both resolvers agree on every query in this lookup.';
   get('divergence-summary').textContent = [
     (summary.get('same') ?? 0) + ' matching',
     (summary.get('different') ?? 0) + ' answer differences',
-    (summary.get('dnssec') ?? 0) + ' DNSSEC flag differences',
+    (summary.get('dnssec') ?? 0) + ' with only an AD difference',
     (summary.get('unavailable') ?? 0) + ' unavailable',
   ].join(' · ');
   const labels = {
@@ -158,8 +165,8 @@ function renderComparison(data) {
   const rows = pairs.filter(({ outcome }) => outcome !== 'same' || !get('differences-only').checked);
   get('comparison-pairs').replaceChildren(...rows.map(({ first, second, outcome }) => {
     const detail = element('details');
-    detail.open = outcome === 'different' || outcome === 'dnssec';
-    const title = element('summary', first.type + (first.name === data.target.value ? '' : ' · ' + first.name));
+    detail.open = first === rows[0].first || outcome === 'different' || outcome === 'dnssec';
+    const title = element('summary', first.name + ' · ' + first.type);
     title.append(badge(...labels[outcome]));
     const columns = element('div', undefined, 'resolver-pair');
     for (const [name, entry] of [[data.resolver, first], [data.comparison.resolver, second]]) {
@@ -167,9 +174,13 @@ function renderComparison(data) {
       const [state] = dnsState(entry);
       column.append(element('h3', name), element('p', state + ' · AD ' + (entry.failed ? 'unavailable' : entry.validated ? 'set' : 'clear'), 'muted'));
       if (entry.failed) column.append(element('p', entry.failed, 'muted'));
-      for (const row of answersFor(entry)) {
+      else column.append(element('p', (statusNames[entry.status] || 'DNS status ' + entry.status) + ' · ' + entry.elapsed + ' ms over HTTPS', 'muted'));
+      const exclusive = outcome === 'different' ? uniqueAnswers(entry, entry === first ? second : first) : new Set();
+      for (const row of comparedAnswers(entry)) {
         const block = element('div', undefined, 'comparison-record');
-        block.append(element('span', row.name + ' · TTL ' + row.TTL + 's', 'muted'), element('code', row.data));
+        if (exclusive.has(row)) block.append(badge('Only in this reply', 'warn'));
+        const type = row.type === rrTypes.CNAME ? 'CNAME' : entry.type;
+        block.append(element('span', type + ' · ' + row.name + ' · TTL ' + row.TTL + 's', 'muted'), element('code', row.data));
         column.append(block);
       }
       column.append(link('Resolver response ↗', entry.source));
@@ -310,7 +321,7 @@ function renderRDAP(data) {
   if (data.source) node.append(link('Registration source ↗', data.source));
 }
 
-async function runLookup(input) {
+async function runLookup(input, reveal = true) {
   const mode = get('mode').value;
   let target;
   try {
@@ -338,6 +349,15 @@ async function runLookup(input) {
   const source = compare ? 'Google Public DNS and Cloudflare' : resolver.name;
   status('Querying ' + source + ' for ' + target.value + '…');
   get('result').hidden = true;
+  if (reveal && compare) get('state').focus();
+  const settings = new URLSearchParams({host:target.value, mode});
+  if (mode === 'record') settings.set('type', get('record-type').value);
+  if (selectors.length) settings.set('selectors', selectors.join(','));
+  const shared = new URL('./compare-resolvers/', import.meta.url);
+  shared.hash = settings.toString();
+  get('share').href = shared.href;
+  get('share').hidden = !compare;
+  get('differences-only').checked = false;
   report = null;
   const observed = new Date().toISOString();
   const includeRegistration = mode === 'full' || mode === 'delegation' || (target.kind !== 'domain' && mode !== 'record');
@@ -356,6 +376,9 @@ async function runLookup(input) {
   get('report-title').textContent = target.value;
   get('provenance').textContent = source + ' · ' + new Date(observed).toLocaleString() + ' · ' + observed;
   const { answered, failures } = renderLedger(report);
+  get('summary').hidden = compare;
+  get('dns-heading').textContent = compare ? 'Google Public DNS records' : 'DNS records';
+  get('snapshot').querySelector('summary').textContent = compare ? 'Compare Google’s reply with an earlier saved report' : 'Compare with a saved DNS report';
   renderRecords(report);
   renderComparison(report);
   renderEmail(report, signal);
@@ -383,7 +406,8 @@ get('lookup').addEventListener('submit', event => {
 
 for (const control of document.querySelectorAll('[data-example]')) {
   control.addEventListener('click', () => {
-    get('mode').value = control.dataset.selectors ? 'mail' : 'full';
+    get('mode').value = control.dataset.record ? 'record' : control.dataset.mode || (control.dataset.selectors ? 'mail' : 'full');
+    if (control.dataset.record) get('record-type').value = control.dataset.record;
     showInputs();
     get('host').value = control.dataset.example;
     get('dkim-selectors').value = control.dataset.selectors ?? '';
@@ -428,6 +452,9 @@ function showInputs() {
   get('record-choice').hidden = mode !== 'record';
   get('selector-box').hidden = !['full','mail'].includes(mode);
 }
+get('resolver').addEventListener('change',()=>{
+  get('lookup').querySelector('[type="submit"]').textContent = get('resolver').value === 'both' ? 'Compare both' : 'Look up';
+});
 get('mode').addEventListener('change',showInputs);
 showInputs();
 get('baseline').addEventListener('change', async () => {
@@ -459,11 +486,33 @@ get('baseline').addEventListener('change', async () => {
 });
 
 const preset = document.body.dataset;
-if (preset.host) {
+function loadPreset() {
   get('host').value = preset.host;
   get('mode').value = preset.mode;
   get('resolver').value = preset.resolver || 'google';
   get('dkim-selectors').value = preset.selector || '';
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (preset.resolver === 'both' && params.has('host')) {
+    active?.abort();
+    report=null;
+    get('result').hidden=true;
+    get('record-type').value='A';
+    // A shared lookup is editable and requires a click before contacting either provider.
+    get('host').value = params.get('host').slice(0,512);
+    if ([...get('mode').options].some(o=>o.value===params.get('mode'))) get('mode').value=params.get('mode');
+    if (Object.hasOwn(rrTypes,params.get('type'))) get('record-type').value=params.get('type');
+    get('dkim-selectors').value = (params.get('selectors') || '').slice(0,768);
+    status('Shared lookup ready. Select Compare both to request fresh replies.');
+  } else {
+    runLookup(preset.host, false);
+  }
   showInputs();
-  runLookup(preset.host);
 }
+
+if (preset.host) loadPreset();
+if (preset.resolver === 'both') window.addEventListener('hashchange',()=>{
+  if (new URLSearchParams(location.hash.slice(1)).has('host')) {
+    loadPreset();
+    get('host').focus();
+  }
+});

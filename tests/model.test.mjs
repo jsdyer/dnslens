@@ -159,3 +159,15 @@ test('snapshots match queries by name and type and distinguish changed aliases, 
   assert.throws(()=>snapshotChanges({...old,target:{value:'other'}},news),/different/);
   assert.throws(()=>snapshotChanges({...old,resolver:'Google'},news),/same resolver/);
 });
+
+test('same final address with different aliases is a resolver difference',()=>{
+  const entry={type:'A',status:0,answers:[
+    {type:5,name:'www.example.org',data:'alias.example.org.',TTL:10},
+    {type:1,name:'end.example.org',data:'192.0.2.1',TTL:20}
+  ]};
+  const other=structuredClone(entry);
+  other.answers[0].data='ALIAS.EXAMPLE.ORG';
+  assert.equal(compareRecordSets(entry,other),'same');
+  other.answers[0].data='other.example.org';
+  assert.equal(compareRecordSets(entry,other),'different');
+});

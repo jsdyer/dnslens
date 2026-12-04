@@ -11,7 +11,7 @@
 - RDAP follows IANA's HTTPS bootstrap records, selects the longest service match for IP addresses and checks parent names after registry 404 responses. Registration coverage, redaction and cross-origin browser access vary. A registry object is distinct from the current web host or actual origin network.
 - Copy individual records, copy the report as plain text, or download a JSON record containing the query timestamp, response statuses, registration fields and direct upstream sources.
 
-The app only sends lookups after an explicit search. The address or name goes to the chosen recursive resolver and the appropriate registration service. An optional MTA-STS request goes to the target's policy host. There is no automatic lookup history or app server. Only the theme setting is saved locally.
+The main page waits for a search. The two quick-start pages run their named public examples when opened. A shared custom comparison waits for you to select Compare both. The address or name goes to the chosen recursive resolver and the appropriate registration service. An optional MTA-STS request goes to the target's policy host. There is no automatic lookup history or app server. Only the theme setting is saved locally.
 
 ## Build and test
 
@@ -26,7 +26,7 @@ Run `python3 scripts/build.py` and serve `dist/` over HTTP, for example with `py
 - [DMARC RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html)
 - [MTA-STS RFC 8461](https://www.rfc-editor.org/rfc/rfc8461.html)
 
-The resolver menu includes a side-by-side Google and Cloudflare comparison. Record order and TTLs are excluded from the match test. Each resolver's DNSSEC AD flag and returned TTLs are visible independently. Timeouts, DNS failures and truncated replies are marked unavailable. In this mode the separate record and mail-policy panels reflect Google Public DNS, and both resolver results are included in exports.
+The main resolver menu includes a side-by-side Google and Cloudflare comparison. The dedicated comparison page fixes that pair and opens the first result automatically. Each row compares the requested records, CNAME aliases, DNS response code and AD flag. An answer found on just one side is labelled when both replies are usable. Record order and TTLs are excluded from the match test. Each resolver's DNSSEC AD flag and returned TTLs are visible independently. Timeouts, DNS failures and truncated replies are marked unavailable. In this mode the separate record and mail-policy panels reflect Google Public DNS, and both resolver results are included in exports.
 
 - [DKIM RFC 6376](https://www.rfc-editor.org/rfc/rfc6376.html)
 - [SMTP TLS Reporting RFC 8460](https://www.rfc-editor.org/rfc/rfc8460.html)
@@ -36,10 +36,14 @@ The resolver menu includes a side-by-side Google and Cloudflare comparison. Reco
 Choose Website and www to look up IPv4, IPv6, aliases and HTTPS service records for both names. Mail setup focuses on delivery and authentication. Nameservers and signing returns NS, SOA, DS, DNSKEY and CAA at the exact input name, with registry information. One record at an exact name accepts service labels such as _dmarc and _sip._tcp and supports TXT, SRV, TLSA, SSHFP, SVCB and other types. IP addresses use the appropriate reverse PTR name.
 
 <!-- coolcode:guide -->
-Check MX, SPF, DMARC and supplied DKIM selectors for a domain. Save the report before changing DNS to compare the answers later.
+Enter one name in Compare resolvers and select Compare both. Google and Cloudflare receive the same queries. Open a row to inspect addresses, aliases and authentication flags. Use the repeat link for fresh replies or save JSON before changing DNS. The mail lookup checks MX, SPF, DMARC and supplied DKIM selectors.
 <!-- /coolcode:guide -->
 
 Quick starts at [Email DNS](https://coolcode.ca/dnslens/email-dns-check/) and [resolver comparison](https://coolcode.ca/dnslens/compare-resolvers/) load editable lookups for the named public example. DKIM needs the selector from a signed message. The resolver receives each lookup.
+
+Choose Canada.ca IPv4, Gmail mail servers or a reverse lookup to run one query per resolver. Edit the starter buttons in web/index.html and page defaults in scripts/search_pages.py. The repeat link stores the name, mode, record type or applicable DKIM selectors in a URL fragment. Anyone with the link can read those inputs. A repeat lookup contacts the resolvers again and can produce different answers. Only Google Public DNS and Cloudflare are supported. The HTTPS timing includes browser and network overhead.
+
+Run `python3 tests/comparison_browser.py` after building for deterministic browser checks with controlled resolver replies. Install Playwright and Chromium or set CHROMIUM_PATH to a local executable. Push main to run the normal Pages workflow. Verify both providers on the public comparison page.
 
 Download a DNS report before changing a domain, repeat the lookup afterwards and open the earlier JSON to see which answers changed at the same resolver.
 

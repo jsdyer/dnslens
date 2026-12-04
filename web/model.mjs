@@ -251,11 +251,20 @@ function recordIdentity(row) {
   return JSON.stringify([domain(row.name), row.type, data]);
 }
 
+export function comparedAnswers(entry) {
+  return entry.answers.filter(row => row.type === rrTypes[entry.type] || row.type === rrTypes.CNAME);
+}
+
+export function uniqueAnswers(entry, other) {
+  const keys = new Set(comparedAnswers(other).map(recordIdentity));
+  return new Set(comparedAnswers(entry).filter(row => !keys.has(recordIdentity(row))));
+}
+
 export function compareRecordSets(first, second) {
   if ([first, second].some(entry => !entry || entry.failed || entry.truncated
     || ![0, 3].includes(entry.status))) return 'unavailable';
-  const left = new Set(answersFor(first).map(recordIdentity));
-  const right = new Set(answersFor(second).map(recordIdentity));
+  const left = new Set(comparedAnswers(first).map(recordIdentity));
+  const right = new Set(comparedAnswers(second).map(recordIdentity));
   if (first.status !== second.status || left.size !== right.size
     || [...left].some(item => !right.has(item))) return 'different';
   return first.validated === second.validated ? 'same' : 'dnssec';
@@ -330,7 +339,7 @@ export function snapshotChanges(prior, current) {
     before.set(key(entry),entry);
   }
   const after = new Map(current.dns.map(entry=>[key(entry),entry]));
-  const identities = entry => new Map(entry.answers.filter(row=>row.type===rrTypes[entry.type] || row.type===rrTypes.CNAME)
+  const identities = entry => new Map(comparedAnswers(entry)
     .map(row=>[recordIdentity(row),row.name+' '+(Object.keys(rrTypes).find(k=>rrTypes[k]===row.type)||row.type)+' '+row.data]));
   return [...new Set([...after.keys(),...before.keys()])].map(name=>{
     const old = before.get(name), fresh = after.get(name);

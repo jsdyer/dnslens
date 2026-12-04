@@ -156,3 +156,21 @@ footer { border-top: 1px solid var(--line); }
 .preset-links a{color:#d4e6bc}
 .hero h1{font-size:clamp(2.4rem,5vw,4.5rem);overflow-wrap:anywhere}
 .example-intro{max-width:43ch;margin:.7rem 0;line-height:1.45}
+
+body[data-resolver="both"] :is(.intro,.standard-samples,.preset-links,label[for="resolver"]){display:none}
+.providers{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:1.15rem 0}
+.providers strong{padding:.8rem;border:1px solid #75896d;background:#202f25}
+.providers small{display:block;color:var(--signal);font:1rem/1.6 var(--mono)}
+#compare-guide p{max-width:46ch;margin:.5rem 0}
+#compare-samples p{font-size:.9rem;margin-top:1rem}
+#compare-samples .samples{margin-top:.4rem}
+#compare-samples button{padding:.55rem .65rem;font-size:.8rem}
+.tools{align-items:center;flex-shrink:1}
+#share{font-size:.85rem;margin-right:.35rem}
+#state{scroll-margin-block:1rem}
+#verdict{font-size:1.2rem;font-weight:650}
+.divergence .panel-head p{max-width:84ch}
+#comparison-pairs summary,.resolver-column{overflow-wrap:anywhere}
+.resolver-column{padding:.85rem;border:1px solid var(--line)}
+.comparison-record .badge{display:block;font-weight:bold}
+@media(max-width:540px){.input-line{grid-template-columns:1fr}.primary{min-height:44px}.hero-grid{padding-block:1.3rem}.terminal{min-width:0}}
