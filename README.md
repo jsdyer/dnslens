@@ -36,7 +36,7 @@ The main resolver menu includes a side-by-side Google and Cloudflare comparison.
 Choose Website and www to look up IPv4, IPv6, aliases and HTTPS service records for both names. Mail setup focuses on delivery and authentication. Nameservers and signing returns NS, SOA, DS, DNSKEY and CAA at the exact input name, with registry information. One record at an exact name accepts service labels such as _dmarc and _sip._tcp and supports TXT, SRV, TLSA, SSHFP, SVCB and other types. IP addresses use the appropriate reverse PTR name.
 
 <!-- coolcode:guide -->
-Enter one name in Compare resolvers and select Compare both. Google and Cloudflare receive the same queries. Open a row to inspect addresses, aliases and authentication flags. Use the repeat link for fresh replies or save JSON before changing DNS. The mail lookup checks MX, SPF, DMARC and supplied DKIM selectors.
+Search returned DNS records by type, name or answer and narrow the list to populated, empty or failed replies. Filtering stays in the browser. Exports still include every lookup. Enter one name in Compare resolvers and select Compare both. Google and Cloudflare receive the same queries. Open a row to inspect addresses, aliases and authentication flags. Use the repeat link for fresh replies or save JSON before changing DNS. The mail lookup checks MX, SPF, DMARC and supplied DKIM selectors.
 <!-- /coolcode:guide -->
 
 Quick starts at [Email DNS](https://coolcode.ca/dnslens/email-dns-check/) and [resolver comparison](https://coolcode.ca/dnslens/compare-resolvers/) load editable lookups for the named public example. DKIM needs the selector from a signed message. The resolver receives each lookup.

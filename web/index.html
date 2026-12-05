@@ -6,8 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Inspect public DNS, mail policies, DNSSEC signals and RDAP registration from your browser.">
   <title>DNS record lookup and resolver comparison | DNS Lens</title>
-  <link rel="stylesheet" href="./style.css?v=pairs">
-  <script type="module" src="./app.mjs?v=pairs"></script>
+  <meta name="theme-color" content="#102522">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./lens.svg">
+  <link rel="stylesheet" href="./style.css?v=filter">
+  <script type="module" src="./app.mjs?v=filter"></script>
 <script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
 </head>
 <body>
@@ -23,14 +25,14 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="context">DNS Lens</p>
+          <p class="context"><a href="./"><img src="./lens.svg" width="52" height="52" alt="">DNS Lens</a></p>
           <h1>DNS &amp; email record checker</h1><!-- example-intro -->
           <div id="compare-guide" hidden>
             <div class="providers"><strong>Google Public DNS<small>8.8.8.8</small></strong><strong>Cloudflare<small>1.1.1.1</small></strong></div>
             <p>These are the two supported resolvers. Both are already selected. Try a single record for a quick check, or choose Website and www to compare both names. The starting example checks coolcode.ca.</p>
             <p><a href="./">Use one resolver instead</a></p>
           </div>
-          <p class="intro">Check where a website points, how a domain receives mail and what changed since your last DNS report.</p>
+          <p class="intro">Find where a website points, check how it receives mail or compare today’s answers with a saved report.</p>
         </div>
         <div class="terminal">
           <form id="lookup">
@@ -94,20 +96,36 @@
           <div class="dns-body"><p>Open an earlier DNS Lens JSON for the same name and resolver. See added and removed answers, changes in DNS response codes and changes in the DNSSEC AD flag. The file stays in this tab.</p>
           <label>Earlier JSON report <input type="file" id="baseline" accept=".json,application/json"></label>
           <p role="status" id="diff-state"></p><div id="diff-rows"></div></div></details>
+        <nav id="sections" aria-label="Jump to report section">
+          <a href="#dns-heading">DNS records</a>
+          <a href="#email-heading">Mail policy</a>
+          <a href="#rdap-heading">Registration</a>
+        </nav>
         <div id="summary" class="ledger" aria-label="Lookup summary"></div>
         <div class="results-grid">
           <section class="panel" aria-labelledby="dns-heading">
-            <div class="panel-head"><h2 id="dns-heading">DNS records</h2></div>
+            <div class="panel-head"><h2 id="dns-heading" tabindex="-1">DNS records</h2>
+              <div class="record-filters">
+                <label>Find in records<input type="search" id="find-record" autocomplete="off" spellcheck="false" placeholder="Type, name or answer" aria-controls="records"></label>
+                <label>Reply<select id="reply-filter" aria-controls="records">
+                  <option value="">All replies</option>
+                  <option value="ok">With records</option>
+                  <option value="quiet">Empty or NXDOMAIN</option>
+                  <option value="problem">Errors or truncated</option>
+                </select></label>
+              </div>
+              <p id="record-count" class="muted" role="status"></p>
+            </div>
             <div id="records"></div>
           </section>
           <div class="side">
             <section class="panel" id="email-panel" aria-labelledby="email-heading" hidden>
-              <div class="panel-head"><h2 id="email-heading">Mail policy</h2><p class="muted">Exact-name SPF, DMARC, MTA-STS and TLS-RPT checks. DKIM checks the published key record for each supplied selector. <a href="https://coolcode.ca/field-notes/reading-email-authentication/">Read authentication results from a received email</a>.</p></div>
+              <div class="panel-head"><h2 id="email-heading" tabindex="-1">Mail policy</h2><p class="muted">Exact-name SPF, DMARC, MTA-STS and TLS-RPT checks. DKIM checks the published key record for each supplied selector. <a href="https://coolcode.ca/field-notes/reading-email-authentication/">Read authentication results from a received email</a>.</p></div>
               <div id="email"></div>
               <p class="muted mail-note">DNS reports published settings. Verifying a DKIM signature requires the original message.</p>
             </section>
             <section id="registration-panel" class="panel" aria-labelledby="rdap-heading">
-              <div class="panel-head"><h2 id="rdap-heading">RDAP registration</h2></div>
+              <div class="panel-head"><h2 id="rdap-heading" tabindex="-1">RDAP registration</h2></div>
               <div id="rdap"></div>
             </section>
           </div>

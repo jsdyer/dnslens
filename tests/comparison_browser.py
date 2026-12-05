@@ -42,9 +42,19 @@ def check(browser, width):
     assert len(queries) == 16
     expect(page.locator('#comparison-pairs details').first.locator('.resolver-column').first).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert page.locator('link[rel="icon"]').get_attribute('href') == '../lens.svg'
+    page.fill('#find-record', '192.0.2.1')
+    expect(page.locator('#records details:visible')).to_have_count(2)
+    page.select_option('#reply-filter', 'quiet')
+    expect(page.locator('#record-count')).to_contain_text('0 of 8')
+    page.fill('#find-record', '')
+    expect(page.locator('#records details:visible')).to_have_count(6)
+    assert len(queries) == 16
     queries.clear()
     page.get_by_role('button', name='Canada.ca IPv4').click()
     expect(page.locator('#verdict')).to_contain_text('differed on 1 of 1')
+    expect(page.locator('#reply-filter')).to_have_value('')
+    expect(page.locator('#records details:visible')).to_have_count(1)
     assert sorted(queries) == [(h, 'canada.ca', 1) for h in ('cloudflare-dns.com', 'dns.google')]
     expect(page.get_by_text('Only in this reply')).to_have_count(2)
     shared = page.locator('#share').get_attribute('href')

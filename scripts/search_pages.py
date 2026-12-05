@@ -40,8 +40,8 @@ def render_pages(stage, tool, pages):
 
 PAGES = [('',
   'DNS Record Lookup & Mail Configuration Checker',
-  'Check public DNS, compare Google and Cloudflare replies, and diagnose email records for a '
-  'domain.',
+  'Use DNS Lens to search DNS records, check MX, SPF, DKIM and DMARC, compare Google and '
+  'Cloudflare answers, and look up domain or IP registration.',
   {}),
  ('email-dns-check',
   'SPF, DKIM, DMARC & MX Checker',

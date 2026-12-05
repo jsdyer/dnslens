@@ -104,10 +104,29 @@ async function copy(value, message) {
   }
 }
 
+// Filtering is local. Keep each disclosure intact so open rows and copy
+// buttons survive a filter change, and leave the exported report complete.
+function filterRecords() {
+  const term = get('find-record').value.trim().toLowerCase();
+  const state = get('reply-filter').value;
+  const rows = get('records').children;
+  let visible = 0;
+  for (const row of rows) {
+    row.hidden = (state && row.dataset.reply !== state) || !row.dataset.search.includes(term);
+    if (!row.hidden) visible++;
+  }
+  get('record-count').textContent = visible + ' of ' + rows.length + ' lookups shown. ' +
+    (visible ? 'Exports include the full report.' : 'Try another term or reply filter.');
+}
+get('find-record').addEventListener('input', filterRecords);
+get('reply-filter').addEventListener('change', filterRecords);
+
 function renderRecords(data) {
   const all = data.dns.map(entry => {
     const item = element('details');
     const [stateText, stateLevel] = dnsState(entry);
+    item.dataset.reply = ['issue', 'warn'].includes(stateLevel) ? 'problem' : stateLevel;
+    item.dataset.search = [entry.type, entry.name, ...entry.answers.flatMap(row => [row.name, row.data])].join(' ').toLowerCase();
     const title = element('summary', entry.type + (entry.name === data.target.value ? '' : ' · ' + entry.name));
     title.append(badge(stateText, stateLevel));
     const body = element('div', undefined, 'dns-body');
@@ -132,6 +151,8 @@ function renderRecords(data) {
     return item;
   });
   get('records').replaceChildren(...all);
+  get('find-record').value = get('reply-filter').value = '';
+  filterRecords();
 }
 
 function renderComparison(data) {
@@ -382,6 +403,9 @@ async function runLookup(input, reveal = true) {
   renderRecords(report);
   renderComparison(report);
   renderEmail(report, signal);
+  document.querySelector('#sections a[href="#email-heading"]').hidden = get('email-panel').hidden;
+  document.querySelector('#sections a[href="#rdap-heading"]').hidden = !includeRegistration;
+  get('sections').hidden = !includeRegistration && get('email-panel').hidden;
   renderRDAP();
   get('result').hidden = false;
   status((
